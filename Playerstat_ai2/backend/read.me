@@ -1,0 +1,103 @@
+mosquitto_sub -h 192.168.5.130 -t "acc" -v
+in windows
+
+
+-- Create the database
+CREATE DATABASE dashboard_db;
+
+-- Use the database
+USE dashboard_db;
+
+-- Create admin table
+CREATE TABLE admin (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    password_hash VARCHAR(255) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Create the dashboard user with appropriate permissions
+CREATE USER 'dashboard_admin'@'localhost' IDENTIFIED BY 'your_secure_password';
+GRANT ALL PRIVILEGES ON dashboard_db.* TO 'dashboard_admin'@'localhost';
+FLUSH PRIVILEGES;
+
+-- Now we need to insert an admin user with hashed password
+-- Since we can't directly use the Python bcrypt in SQL,
+-- we'll create a placeholder and you'll run a Python script to insert the user
+
+
+
+import bcrypt
+import pymysql
+import os
+
+# Hash the password
+def hash_password(password):
+    salt = bcrypt.gensalt()
+    hashed = bcrypt.hashpw(password.encode('utf-8'), salt)
+    return hashed.decode('utf-8')
+
+# Connect to the database
+connection = pymysql.connect(
+    host='localhost',
+    user='root',  # Using root to ensure we have permissions
+    password='',  # Replace with your root password
+    db='dashboard_db',
+    charset='utf8mb4',
+    cursorclass=pymysql.cursors.DictCursor
+)
+
+try:
+    with connection.cursor() as cursor:
+        # Hash the password "playerstat"
+        password_hash = hash_password("playerstat")
+        
+        # Insert the admin user
+        sql = "INSERT INTO admin (username, password_hash) VALUES (%s, %s)"
+        cursor.execute(sql, ('admin', password_hash))
+        
+    # Commit the changes
+    connection.commit()
+    print("Admin user created successfully!")
+    print(f"Username: admin")
+    print(f"Password: playerstat")
+    print(f"Hashed password: {password_hash}")
+
+finally:
+    connection.close()
+
+-- Create players table
+CREATE TABLE players (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    age INT NOT NULL,
+    weight DECIMAL(5,2) NOT NULL,
+    height DECIMAL(5,2) NOT NULL,
+    gender CHAR(1) NOT NULL CHECK (gender IN ('M', 'F')),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Grant permissions for the players table
+GRANT ALL PRIVILEGES ON dashboard_db.players TO 'dashboard_admin'@'localhost';
+FLUSH PRIVILEGES;
+
+add this in raspberrypi
+
+password: playerstat
+admin_dasboard
+use dashboard_db;
+
+ALTER TABLE players
+  ADD COLUMN position VARCHAR(50) NOT NULL AFTER gender,
+  ADD COLUMN jersey_number INT NOT NULL AFTER position,
+  ADD COLUMN country VARCHAR(50) NOT NULL AFTER jersey_number;
+
+
+
+
+
+ALTER TABLE devices MODIFY device_id VARCHAR(3);
+
+ALTER TABLE players MODIFY device_id VARCHAR(3);
+
+
